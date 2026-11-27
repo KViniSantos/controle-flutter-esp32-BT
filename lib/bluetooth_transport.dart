@@ -1,18 +1,24 @@
+// Documentation Standard: Dartdoc
 import 'package:flutter/services.dart';
+import 'protocol.dart';
 import 'transport.dart';
 
 class BluetoothDeviceInfo {
   const BluetoothDeviceInfo(this.name, this.address);
-  final String name, address;
+  final String name;
+  final String address;
 }
 
-/// Android Bluetooth Classic SPP; only connects to a device selected by the user.
+/// Android Bluetooth Classic SPP com envio binario bruto (ByteArray).
 class BluetoothTransport implements RobotTransport {
   BluetoothTransport(this.device, {this.onConnectionLost});
+
   static const _channel = MethodChannel('estoura_balao/bluetooth');
+
   final BluetoothDeviceInfo device;
   final void Function()? onConnectionLost;
   bool _connected = false;
+
   @override
   bool get connected => _connected;
 
@@ -49,9 +55,11 @@ class BluetoothTransport implements RobotTransport {
   }
 
   @override
-  Future<void> send(String message) async {
+  Future<void> sendBytes(Uint8List frame) async {
     if (!_connected) throw StateError('Bluetooth desconectado');
-    if (!message.endsWith('\n')) throw ArgumentError('Mensagem sem quebra de linha');
-    await _channel.invokeMethod<void>('send', message);
+    if (frame.length != RobotProtocol.frameLength) {
+      throw ArgumentError('Quadro binario invalido');
+    }
+    await _channel.invokeMethod<void>('sendBytes', frame);
   }
 }
